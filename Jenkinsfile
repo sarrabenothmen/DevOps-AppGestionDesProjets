@@ -17,7 +17,7 @@ pipeline {
     }
 
     stages {
-        stage('Checkout GitHub') {
+        stage('GIT') {
             steps {
                 checkout scm
             }
@@ -36,7 +36,25 @@ pipeline {
             }
         }
 
-        stage('Livrable (target)') {
+        stage('SonarQube') {
+            steps {
+                dir('backend') {
+                    withSonarQubeEnv('SonarQube') {
+                        sh 'mvn sonar:sonar -Dsonar.projectKey=gestion-projets-backend -Dsonar.projectName="Gestion Projets Backend"'
+                    }
+                }
+            }
+        }
+
+        stage('Quality Gate') {
+            steps {
+                timeout(time: 5, unit: 'MINUTES') {
+                    waitForQualityGate abortPipeline: true
+                }
+            }
+        }
+
+        stage('Package') {
             steps {
                 dir('backend') {
                     sh 'mvn package -DskipTests'
@@ -54,7 +72,6 @@ pipeline {
             steps {
                 dir('backend') {
                     sh 'docker build -t $DOCKER_IMAGE:$DOCKER_TAG -t $DOCKER_IMAGE:latest .'
-                    sh 'docker images | grep backend-gestion-projets'
                 }
             }
         }
@@ -88,7 +105,7 @@ pipeline {
             )
         }
         success {
-            echo 'Build reussi : image Docker poussee sur Docker Hub'
+            echo 'Build reussi : Quality Gate OK, image Docker poussee'
         }
     }
 }
