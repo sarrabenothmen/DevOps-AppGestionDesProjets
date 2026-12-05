@@ -39,4 +39,9 @@ public class EntrepriseController {
     public List<Entreprise> getAllEntreprises() {
         return entrepriseService.getAllEntreprises();
     }
+        @GetMapping("/bug")
+    public int bugVolontaire() {
+        String texte = null;
+        return texte.length();   // NullPointerException certaine
+    }
 }
